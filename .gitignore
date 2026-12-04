@@ -1,0 +1,57 @@
+*.log
+
+# Dokumentasi internal & tooling AI (tidak dipublikasikan)
+.agent
+CLAUDE.md
+AGENTS.md
+.claude/
+.mcp.json
+boost.json
+
+# Sisa file desain / kredensial
+/token.txt
+/admin-pembayaran.html
+/dashboard-penghuni.html
+/penghuni-pembayaran.html
+
+# Environment & kredensial
+.env
+.env.backup
+.env.production
+/auth.json
+/storage/*.key
+
+# Dependency & build
+/vendor
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+
+# Cache & hasil test
+.phpactor.json
+.phpunit.result.cache
+/.phpunit.cache
+
+# File seeder yang tidak ingin dipublikasikan
+/database/seeders/AdminSeeder.php
+
+# Foto dan gambar pribadi (kecuali aset aplikasi)
+/public/images/*
+!/public/images/auth-kos.jpg
+!/public/images/kosanku-logo.png
+
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+Homestead.json
+Homestead.yaml
+_ide_helper.php
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.vscode
+/.zed

@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Membatasi akses hanya untuk user dengan role admin.
+ */
+class EnsureAdmin
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        if ($request->user()?->role !== 'admin') {
+            abort(403);
+        }
+
+        return $next($request);
+    }
+}
