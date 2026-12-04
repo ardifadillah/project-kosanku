@@ -1,57 +1,58 @@
-*.log
-
-# Dokumentasi internal & tooling AI (tidak dipublikasikan)
-.agent
-CLAUDE.md
-AGENTS.md
-.claude/
-.mcp.json
-boost.json
-
-# Sisa file desain / kredensial
-/token.txt
-/admin-pembayaran.html
-/dashboard-penghuni.html
-/penghuni-pembayaran.html
-
-# Environment & kredensial
+# Environment & credentials
 .env
 .env.backup
 .env.production
 /auth.json
 /storage/*.key
 
-# Dependency & build
-/vendor
-/node_modules
-/public/build
-/public/fonts-manifest.dev.json
+# Dependencies
+/vendor/
+/node_modules/
+
+# Build files
+/public/build/
 /public/hot
 /public/storage
+/public/fonts-manifest.dev.json
 
-# Cache & hasil test
+# Cache & test results
 .phpactor.json
 .phpunit.result.cache
 /.phpunit.cache
 
-# File seeder yang tidak ingin dipublikasikan
-/database/seeders/AdminSeeder.php
+# Logs
+*.log
 
-# Foto dan gambar pribadi (kecuali aset aplikasi)
-/public/images/*
-!/public/images/auth-kos.jpg
-!/public/images/kosanku-logo.png
+# Database files
+/database/*.sqlite
+/database/*.sqlite-*
 
+# Private files
+/token.txt
+/storage/app/private/
 
-# Editor / OS
+# Internal AI tools & documentation
+.agent/
+.claude/
+.codex/
+.cursor/
+.idea/
+.nova/
+.vscode/
+.zed/
+CLAUDE.md
+AGENTS.md
+.mcp.json
+boost.json
+
+# Design files
+/admin-pembayaran.html
+/dashboard-penghuni.html
+/penghuni-pembayaran.html
+
+# Operating system
 .DS_Store
 Thumbs.db
 Homestead.json
 Homestead.yaml
 _ide_helper.php
-/.codex
-/.cursor/
-/.idea
-/.nova
-/.vscode
-/.zed
