@@ -144,6 +144,10 @@ class TagihanMassalTest extends TestCase
 
     public function test_halaman_tagihan_menampilkan_status_belum_bayar_sebagian_dan_lunas(): void
     {
+        // Kunci waktu tepat pada jatuh tempo agar status tidak berubah
+        // menjadi Menunggak hanya karena tanggal sistem sudah lewat.
+        $this->travelTo(Carbon::parse('2026-11-01 10:00:00'));
+
         $admin = $this->admin();
         $room = $this->kamar('A1', 800000);
         $penghuni = $this->penghuni($room);

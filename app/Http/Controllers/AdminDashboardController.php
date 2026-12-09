@@ -10,6 +10,7 @@ use App\Models\Room;
 use App\Models\Tagihan;
 use App\Models\TagihanPengingat;
 use App\Services\TagihanService;
+use App\Support\Nominal;
 use App\Support\Rupiah;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -114,7 +115,7 @@ class AdminDashboardController extends Controller
             })
             ->filter(function (array $item) {
 
-                return ($item['ringkasan']['jumlah_tunggakan'] ?? 0) > 0.009;
+                return ($item['ringkasan']['jumlah_tunggakan'] ?? 0) > Nominal::TOLERANSI;
 
             })
             ->sortByDesc(function (array $item) {

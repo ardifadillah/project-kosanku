@@ -149,6 +149,7 @@
                                         $status = $ringkasan['status'] ?? 'Data belum lengkap';
                                         $statusBadge = match ($status) {
                                             'Lunas' => 'badge-success',
+                                            'Belum jatuh tempo' => 'badge-info',
                                             'Menunggak' => 'badge-danger',
                                             'Masa toleransi', 'Menunggu verifikasi' => 'badge-warning',
                                             default => 'badge-secondary',

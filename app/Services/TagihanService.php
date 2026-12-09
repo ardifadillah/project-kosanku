@@ -6,6 +6,7 @@ use App\Models\KonfirmasiPembayaran;
 use App\Models\Pembayaran;
 use App\Models\Penghuni;
 use App\Models\Tagihan;
+use App\Support\Nominal;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -65,6 +66,7 @@ class TagihanService
         $jumlahTunggakan = 0;
         $jatuhTempoBerikutnya = null;
         $kelebihan = 0;
+        $adaTagihanBelumJatuhTempo = false;
 
         for ($i = 0; $i < $jumlahPeriode; $i++) {
             $jatuhTempo = $tanggalMasuk
@@ -91,16 +93,26 @@ class TagihanService
                 $uangTersedia - $nominalBulan
             );
 
-            $sisaTagihan = max(
-                0,
-                $nominalBulan - $dibayarEfektif
-            );
+            // Selisih pembulatan di bawah toleransi dianggap lunas.
+            $sisaTagihan = Nominal::sisa($nominalBulan, $dibayarEfektif);
 
             if (
-                $sisaTagihan > 0.009 &&
+                $sisaTagihan > 0.0 &&
                 $jatuhTempoBerikutnya === null
             ) {
                 $jatuhTempoBerikutnya = $jatuhTempo->copy();
+            }
+
+            // Tagihan yang benar-benar sudah diterbitkan dan belum dibayar,
+            // tetapi jatuh temponya masih di depan. Periode sintetis (tanpa
+            // baris tagihans) tidak dihitung agar penghuni yang sudah lunas
+            // tidak terus berstatus "Belum jatuh tempo".
+            if (
+                $sisaTagihan > 0.0 &&
+                $jatuhTempo->gt($hariIni) &&
+                $tagihanPerBulan->has($bulan)
+            ) {
+                $adaTagihanBelumJatuhTempo = true;
             }
 
             if ($jatuhTempo->lte($hariIni)) {
@@ -114,8 +126,12 @@ class TagihanService
                 ->addMonthsNoOverflow($jumlahPeriode);
         }
 
-        if ($jumlahTunggakan <= 0.009) {
-            $status = 'Lunas';
+        if ($jumlahTunggakan <= Nominal::TOLERANSI) {
+            // Tidak ada tunggakan, tetapi masih ada tagihan terbit yang
+            // belum jatuh tempo (mis. tagihan bulan depan).
+            $status = $adaTagihanBelumJatuhTempo
+                ? 'Belum jatuh tempo'
+                : 'Lunas';
         } else {
             $batasToleransi = $jatuhTempoBerikutnya
                 ->copy()
@@ -132,7 +148,7 @@ class TagihanService
         // Status ini dipakai bersama oleh area penghuni dan area admin agar
         // tidak ada perbedaan status di antara halaman.
         if (
-            $jumlahTunggakan > 0.009
+            $jumlahTunggakan > Nominal::TOLERANSI
             && $this->adaKonfirmasiMenunggu($penghuni)
         ) {
             $status = 'Menunggu verifikasi';

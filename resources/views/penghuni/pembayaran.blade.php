@@ -177,7 +177,7 @@
     </div>
 
     {{-- INFORMASI TUNGGAKAN --}}
-    @if($ringkasan['jumlah_tunggakan'] > 0.009)
+    @if($ringkasan['jumlah_tunggakan'] > 0)
         <div class="card mb-4">
             <div class="card-header">
                 <h6 class="m-0 fw-bold text-gray-800">Informasi Tunggakan</h6>

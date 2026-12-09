@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Pembayaran;
 use App\Models\Penghuni;
 use App\Models\Tagihan;
+use App\Support\Nominal;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +79,7 @@ class PembayaranService
                 fn (Pembayaran $item): float => (float) $item->jumlah
             );
 
-            if (abs($lama - $jumlahBaru) <= 0.009) {
+            if (Nominal::sama($lama, $jumlahBaru)) {
                 return;
             }
 
@@ -164,9 +165,9 @@ class PembayaranService
 
             $kelebihanLama = max(0, $uangTersedia - $nominalBulan);
 
-            $sisaTagihan = max(0, $nominalBulan - $dibayarEfektif);
+            $sisaTagihan = Nominal::sisa($nominalBulan, $dibayarEfektif);
 
-            if ($sisaTagihan <= 0.009) {
+            if ($sisaTagihan <= 0.0) {
                 continue;
             }
 

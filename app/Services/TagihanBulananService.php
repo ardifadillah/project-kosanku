@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Penghuni;
 use App\Models\Tagihan;
+use App\Support\Nominal;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -101,14 +102,109 @@ class TagihanBulananService
      */
     public function status(float $jumlah, float $dibayar): string
     {
-        if ($dibayar >= $jumlah - 0.009) {
-            return 'Lunas';
+        return $this->statusLengkap($jumlah, $dibayar, null)['status'];
+    }
+
+    /**
+     * Satu sumber kebenaran untuk status tagihan bulanan.
+     *
+     * "Dibayar" hanya boleh berasal dari pembayaran terverifikasi (status lunas)
+     * yang cocok dengan penghuni + bulan tagihan yang sama.
+     *
+     * @return array{
+     *     status: string,
+     *     status_badge: string,
+     *     terlambat: bool,
+     *     hari_telat: int
+     * }
+     */
+    public function statusLengkap(float $jumlah, float $dibayar, ?Carbon $jatuhTempo): array
+    {
+        // Selisih pembulatan di bawah toleransi dianggap lunas.
+        $sisa = Nominal::sisa($jumlah, $dibayar);
+        $hariIni = now()->startOfDay();
+        $tanggalJatuhTempo = $jatuhTempo?->copy()->startOfDay();
+        $terlambat = $sisa > 0.0
+            && $tanggalJatuhTempo !== null
+            && $tanggalJatuhTempo->lt($hariIni);
+        $belumJatuhTempo = $sisa > 0.0
+            && $tanggalJatuhTempo !== null
+            && $tanggalJatuhTempo->gt($hariIni);
+        $hariTelat = $terlambat
+            ? (int) abs($tanggalJatuhTempo->diffInDays($hariIni))
+            : 0;
+
+        if ($sisa <= 0.0) {
+            return [
+                'status' => 'Lunas',
+                'status_badge' => 'badge-success',
+                'terlambat' => false,
+                'hari_telat' => 0,
+            ];
         }
 
-        if ($dibayar > 0.009) {
-            return 'Sebagian';
+        if ($terlambat) {
+            return [
+                'status' => 'Menunggak',
+                'status_badge' => 'badge-danger',
+                'terlambat' => true,
+                'hari_telat' => $hariTelat,
+            ];
         }
 
-        return 'Belum Bayar';
+        if ($dibayar > Nominal::TOLERANSI) {
+            return [
+                'status' => 'Sebagian',
+                'status_badge' => 'badge-warning',
+                'terlambat' => false,
+                'hari_telat' => 0,
+            ];
+        }
+
+        // Tagihan sudah dibuat tetapi jatuh temponya belum tiba.
+        if ($belumJatuhTempo) {
+            return [
+                'status' => 'Belum jatuh tempo',
+                'status_badge' => 'badge-info',
+                'terlambat' => false,
+                'hari_telat' => 0,
+            ];
+        }
+
+        // Tagihan yang belum dibayar pada/lewat jatuh tempo ditandai merah.
+        return [
+            'status' => 'Belum Bayar',
+            'status_badge' => 'badge-danger',
+            'terlambat' => false,
+            'hari_telat' => 0,
+        ];
+    }
+
+    /**
+     * Hitung rincian tagihan dari total pembayaran terverifikasi.
+     *
+     * @return array{
+     *     jumlah: float,
+     *     dibayar: float,
+     *     sisa: float,
+     *     status: string,
+     *     status_badge: string,
+     *     terlambat: bool,
+     *     hari_telat: int
+     * }
+     */
+    public function rincian(Tagihan $tagihan, float $dibayarTerverifikasi): array
+    {
+        $jumlah = (float) $tagihan->jumlah;
+        $dibayar = min($jumlah, max(0.0, $dibayarTerverifikasi));
+        $sisa = Nominal::sisa($jumlah, $dibayar);
+        $status = $this->statusLengkap($jumlah, $dibayar, $tagihan->jatuh_tempo);
+
+        return [
+            'jumlah' => $jumlah,
+            'dibayar' => $dibayar,
+            'sisa' => $sisa,
+            ...$status,
+        ];
     }
 }

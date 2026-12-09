@@ -7,6 +7,7 @@ use App\Models\Penghuni;
 use App\Models\RekeningAdmin;
 use App\Models\User;
 use App\Services\PembayaranService;
+use App\Support\Nominal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -130,7 +131,7 @@ class KonfirmasiPembayaranController extends Controller
                         ? 'Ref: '.$terkunci->no_referensi
                         : null,
                     'Bukti transfer disetujui admin',
-                    abs($nominal - (float) $terkunci->nominal) > 0.009
+                    ! Nominal::sama($nominal, (float) $terkunci->nominal)
                         ? 'Nominal dikoreksi admin dari Rp '.number_format(
                             (float) $terkunci->nominal,
                             0,

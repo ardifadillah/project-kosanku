@@ -128,8 +128,7 @@
                         @forelse($tagihan as $item)
                             @php
                                 $model = $item['tagihan'];
-                                $terlambat = $item['sisa'] > 0.009
-                                    && $model->jatuh_tempo?->lt(now()->startOfDay());
+                                $terlambat = $item['terlambat'] ?? false;
                             @endphp
 
                             <tr>
@@ -164,10 +163,13 @@
                                     <span class="badge {{ $item['status_badge'] }}">
                                         {{ $item['status'] }}
                                     </span>
+                                    @if($terlambat)
+                                        <div class="cell-sub text-danger">{{ $item['hari_telat'] }} hari telat</div>
+                                    @endif
                                 </td>
 
                                 <td data-label="Aksi">
-                                    @if($item['sisa'] > 0.009)
+                                    @if($item['sisa'] > 0)
                                         <form method="POST"
                                               action="{{ route('admin.tagihan.invoice.kirim', $model) }}"
                                               target="_blank"

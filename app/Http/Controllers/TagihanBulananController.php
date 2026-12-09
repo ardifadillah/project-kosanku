@@ -7,6 +7,7 @@ use App\Models\Penghuni;
 use App\Models\Tagihan;
 use App\Models\TagihanPengingat;
 use App\Services\TagihanBulananService;
+use App\Support\Nominal;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class TagihanBulananController extends Controller
         $totalSisa = (float) $tagihan->sum('sisa');
 
         $totalBelumLunas = $tagihan
-            ->filter(fn (array $item): bool => $item['sisa'] > 0.009)
+            ->filter(fn (array $item): bool => $item['sisa'] > Nominal::TOLERANSI)
             ->count();
 
         $penghuniAktif = Penghuni::where('status', 'aktif')->count();
@@ -89,7 +90,7 @@ class TagihanBulananController extends Controller
         $bulan = $this->bulan($request);
 
         $tagihan = $this->tagihanBulanan($bulan)
-            ->filter(fn (array $item): bool => $item['sisa'] > 0.009
+            ->filter(fn (array $item): bool => $item['sisa'] > Nominal::TOLERANSI
                 && $item['tagihan']->penghuni?->status === 'aktif')
             ->values();
 
@@ -128,7 +129,9 @@ class TagihanBulananController extends Controller
      *     dibayar: float,
      *     sisa: float,
      *     status: string,
-     *     status_badge: string
+     *     status_badge: string,
+     *     terlambat: bool,
+     *     hari_telat: int
      * }>
      */
     private function tagihanBulanan(string $bulan): Collection
@@ -143,31 +146,27 @@ class TagihanBulananController extends Controller
             ))
             ->values();
 
-        /** @var Collection<int, float> $dibayarPerPenghuni */
-        $dibayarPerPenghuni = Pembayaran::where('status', 'lunas')
+        // "Dibayar" hanya dari pembayaran terverifikasi (status lunas)
+        // yang cocok dengan penghuni DAN bulan tagihan yang sama.
+        /** @var Collection<string, float> $dibayarPerTagihan */
+        $dibayarPerTagihan = Pembayaran::query()
+            ->where('status', 'lunas')
             ->where('bulan', $bulan)
             ->whereIn('penghuni_id', $daftar->pluck('penghuni_id'))
-            ->get()
-            ->groupBy('penghuni_id')
-            ->map(fn (Collection $items): float => (float) $items->sum('jumlah'));
+            ->get(['penghuni_id', 'bulan', 'jumlah', 'status'])
+            ->groupBy(fn (Pembayaran $item): string => $item->penghuni_id.'|'.$item->bulan)
+            ->map(fn (Collection $items): float => (float) $items->sum(
+                fn (Pembayaran $item): float => (float) $item->jumlah
+            ));
 
-        return $daftar->map(function (Tagihan $item) use ($dibayarPerPenghuni): array {
-            $jumlah = (float) $item->jumlah;
-            $dibayar = (float) ($dibayarPerPenghuni->get($item->penghuni_id) ?? 0);
-            $sisa = max(0, $jumlah - $dibayar);
-            $status = $this->tagihanBulananService->status($jumlah, $dibayar);
+        return $daftar->map(function (Tagihan $item) use ($dibayarPerTagihan): array {
+            $kunci = $item->penghuni_id.'|'.$item->bulan;
+            $dibayar = (float) ($dibayarPerTagihan->get($kunci) ?? 0.0);
+            $rincian = $this->tagihanBulananService->rincian($item, $dibayar);
 
             return [
                 'tagihan' => $item,
-                'jumlah' => $jumlah,
-                'dibayar' => min($dibayar, $jumlah),
-                'sisa' => $sisa,
-                'status' => $status,
-                'status_badge' => match ($status) {
-                    'Lunas' => 'badge-success',
-                    'Sebagian' => 'badge-warning',
-                    default => 'badge-secondary',
-                },
+                ...$rincian,
             ];
         });
     }

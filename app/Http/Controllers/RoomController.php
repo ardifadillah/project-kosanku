@@ -6,6 +6,7 @@ use App\Models\NotifikasiPenghuni;
 use App\Models\Pembayaran;
 use App\Models\Room;
 use App\Models\Tagihan;
+use App\Support\Nominal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -157,7 +158,7 @@ class RoomController extends Controller
                         ->where('status', 'lunas')
                         ->sum('jumlah');
 
-                    if ($sudahDibayar >= (float) $tagihan->jumlah - 0.009) {
+                    if (Nominal::lunas((float) $tagihan->jumlah, $sudahDibayar)) {
                         // Sudah lunas, jangan ubah.
                         continue;
                     }

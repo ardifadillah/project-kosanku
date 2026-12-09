@@ -16,6 +16,7 @@
     @php
         $statusClass = match ($ringkasan['status']) {
             'Lunas' => 'badge-success',
+            'Belum jatuh tempo' => 'badge-info',
             'Menunggu verifikasi' => 'badge-warning',
             'Masa toleransi' => 'badge-warning',
             'Menunggak' => 'badge-danger',
@@ -48,6 +49,8 @@
                             Segera lunasi tunggakan agar tidak menumpuk, ya.
                         @elseif($ringkasan['status'] === 'Masa toleransi')
                             Pembayaran kamu sudah mendekati batas toleransi.
+                        @elseif($ringkasan['status'] === 'Belum jatuh tempo')
+                            Tagihan berikutnya sudah terbit dan belum jatuh tempo.
                         @elseif($ringkasan['status'] === 'Lunas')
                             Semua pembayaran kamu sudah lunas. Terima kasih.
                         @endif

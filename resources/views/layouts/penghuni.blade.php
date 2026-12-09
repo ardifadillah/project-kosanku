@@ -29,6 +29,7 @@
         $statusClass = isset($ringkasan)
             ? match ($ringkasan['status']) {
                 'Lunas' => 'badge-success',
+                'Belum jatuh tempo' => 'badge-info',
                 'Menunggu verifikasi' => 'badge-warning',
                 'Masa toleransi' => 'badge-warning',
                 'Menunggak' => 'badge-danger',

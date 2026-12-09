@@ -12,6 +12,7 @@ use App\Models\TagihanPengingat;
 use App\Models\User;
 use App\Services\PembayaranService;
 use App\Services\TagihanService;
+use App\Support\Nominal;
 use App\Support\StatusTempo;
 use App\Support\TransaksiPembayaran;
 use Carbon\Carbon;
@@ -77,9 +78,12 @@ class PembayaranController extends Controller
                 $tagihanPerPenghuni->get($penghuniModel->id, collect())
             );
 
-            $ringkasan['status_tempo'] = StatusTempo::label(
-                $ringkasan['jatuh_tempo'] ?? null
-            );
+            // Label "lama nunggak" hanya relevan bila masih ada tunggakan.
+            if (($ringkasan['jumlah_tunggakan'] ?? 0) > Nominal::TOLERANSI) {
+                $ringkasan['status_tempo'] = StatusTempo::label(
+                    $ringkasan['jatuh_tempo'] ?? null
+                );
+            }
 
             $ringkasanPenghuni[$penghuniModel->id] = $ringkasan;
         }
@@ -200,7 +204,7 @@ class PembayaranController extends Controller
 
         // Menghitung jumlah penghuni yang memiliki tunggakan.
         $totalBelumLunas = collect($ringkasanPenghuni)
-            ->filter(fn (array $item): bool => $item['jumlah_tunggakan'] > 0.009)
+            ->filter(fn (array $item): bool => $item['jumlah_tunggakan'] > Nominal::TOLERANSI)
             ->count();
 
         // Konfirmasi transfer dari penghuni yang menunggu persetujuan admin.
@@ -396,7 +400,7 @@ class PembayaranController extends Controller
 
         $lama = (float) $query->sum('jumlah');
 
-        if (abs($lama - $baru) <= 0.009) {
+        if (Nominal::sama($lama, $baru)) {
             return redirect()
                 ->route('admin.pembayaran.index', ['tab' => 'riwayat'])
                 ->with('error', 'Nominal baru sama dengan nominal yang tersimpan.');

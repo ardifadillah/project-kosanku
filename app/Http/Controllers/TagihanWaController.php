@@ -7,6 +7,7 @@ use App\Models\Penghuni;
 use App\Models\Tagihan;
 use App\Models\TagihanPengingat;
 use App\Services\TagihanService;
+use App\Support\Nominal;
 use App\Support\Whatsapp;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -43,7 +44,7 @@ class TagihanWaController extends Controller
 
         if (
             $ringkasan['status'] !== 'Menunggak'
-            || $ringkasan['jumlah_tunggakan'] <= 0.009
+            || $ringkasan['jumlah_tunggakan'] <= Nominal::TOLERANSI
         ) {
             return $this->kembaliKeRingkasan(
                 $penghuni,
@@ -121,9 +122,9 @@ class TagihanWaController extends Controller
             ->where('status', 'lunas')
             ->sum('jumlah');
 
-        $sisa = max(0, (float) $tagihan->jumlah - $dibayar);
+        $sisa = Nominal::sisa((float) $tagihan->jumlah, $dibayar);
 
-        if ($sisa <= 0.009) {
+        if ($sisa <= 0.0) {
             return $this->kembaliKeAntrean(
                 $tagihan,
                 'Tagihan ini sudah lunas.'
